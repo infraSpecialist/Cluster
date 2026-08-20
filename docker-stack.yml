@@ -1,0 +1,107 @@
+
+configs:
+  haproxy_cfg:
+    file: ./haproxy.cfg #the haproxy config file,present in the directory
+
+services:
+  haproxy:
+    image: haproxy:latest #change the tag so when redoplying the server,you wouldnt get conflict
+    configs:
+      - source: haproxy_cfg
+        target: /usr/local/etc/haproxy/haproxy.cfg
+    ports:
+      - "9000:9000" #mapping the host ports to haproxy container ports.you could also change the the console port"9001" of your host to 80.
+      - "9001:9001"
+    networks:
+      - rustfs_net #the overlay network must be created beforehand
+    deploy:
+      replicas: 1
+      placement:
+          constraints:
+            - node.role == worker 
+            - node.hostname == minio
+              # if your nodes on your swarm cluster have different docker engine versions,do not put any container on the outdated engine cause it could blow up your network
+
+  node0:
+    image: quay.io/rustfs/rustfs:latest
+    hostname: node0
+    environment:
+      - RUSTFS_VOLUMES=http://node{0...3}:9000/data/rustfs{0...3}
+      - RUSTFS_ADDRESS=0.0.0.0:9000
+      - RUSTFS_CONSOLE_ENABLE=true
+      - RUSTFS_ACCESS_KEY=admin
+      - RUSTFS_SECRET_KEY=adminadmin  
+    volumes:
+      - /data:/app/rustfs
+    command: "/app/rustfs"
+    networks:
+          - rustfs_net
+    deploy:
+        placement:
+          constraints:
+            - node.role == worker
+            - node.hostname == minio
+
+
+  node1:
+    image: quay.io/rustfs/rustfs:latest
+    hostname: node1
+    environment:
+      - RUSTFS_VOLUMES=http://node{0...3}:9000/data/rustfs{0...3}
+      - RUSTFS_ADDRESS=0.0.0.0:9000
+      - RUSTFS_CONSOLE_ENABLE=true
+      - RUSTFS_ACCESS_KEY=admin
+      - RUSTFS_SECRET_KEY=adminadmin
+    volumes:
+      - /data:/app/rustfs
+    command: "/app/rustfs"
+    networks:
+          - rustfs_net
+    deploy: 
+        placement:
+          constraints:
+            - node.role == worker
+            - node.hostname == minio
+
+  node2:
+    image: quay.io/rustfs/rustfs:latest
+    hostname: node2
+    environment:
+      - RUSTFS_VOLUMES=http://node{0...3}:9000/data/rustfs{0...3}
+      - RUSTFS_ADDRESS=0.0.0.0:9000
+      - RUSTFS_CONSOLE_ENABLE=true
+      - RUSTFS_ACCESS_KEY=admin
+      - RUSTFS_SECRET_KEY=adminadmin
+    volumes:
+      - /data:/app/rustfs
+    command: "/app/rustfs"
+    networks:
+          - rustfs_net
+    deploy:
+      placement:
+        constraints:
+          - node.role == worker
+          - node.hostname == worker2
+
+  node3:
+    image: quay.io/rustfs/rustfs:latest
+    hostname: node3
+    environment:
+      - RUSTFS_VOLUMES=http://node{0...3}:9000/data/rustfs{0...3}
+      - RUSTFS_ADDRESS=0.0.0.0:9000
+      - RUSTFS_CONSOLE_ENABLE=true
+      - RUSTFS_ACCESS_KEY=admin
+      - RUSTFS_SECRET_KEY=adminadmin
+    volumes:
+      - /data:/app/rustfs
+    command: "/app/rustfs"
+    networks:
+          - rustfs_net
+    deploy:
+      placement:
+        constraints:
+          - node.role == worker
+          - node.hostname == worker2
+networks:
+  rustfs_net:
+    external: true
